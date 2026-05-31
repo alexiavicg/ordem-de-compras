@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>OC • Sistema Simulado (ERP-like)</title>
+<title>OC • Sistema — Ordem de Compra</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#eef3f8; --card:#ffffff; --primary:#0b4a6f; --accent:#1b7aa3;
     --muted:#64748b; --danger:#e63946; --success:#2a9d8f;
     --glass: rgba(255,255,255,0.6);
-    --blue-card: #e9f3fb; /* subtle blue background for product details */
+    --blue-card: #e9f3fb;
     --deep-blue: #0f5b9a;
   }
   *{box-sizing:border-box}
@@ -25,8 +25,8 @@
   h1{font-size:18px; margin:0; color:var(--primary)}
   p.lead{margin:0; color:var(--muted); font-size:13px}
   .actions{display:flex; gap:10px; align-items:center;}
-  .btn{padding:9px 12px; border-radius:8px; border:0; cursor:pointer; font-weight:600}
-  .btn.ghost{background:transparent; color:var(--primary); border:1px solid rgba(11,74,111,0.08)}
+  .btn{padding:9px 12px; border-radius:8px; border:0; cursor:pointer; font-weight:600; font-family:inherit; font-size:14px;}
+  .btn.ghost{background:transparent; color:var(--primary); border:1px solid rgba(11,74,111,0.18)}
   .btn.primary{background:var(--primary); color:white}
   .btn.warn{background:#f59e0b; color:white}
   .btn.danger{background:var(--danger); color:white}
@@ -37,14 +37,17 @@
   .panel{background:var(--card); padding:18px; border-radius:12px; box-shadow:0 6px 20px rgba(11,74,111,0.04); height:fit-content;}
   .field{margin-bottom:12px}
   label{display:block; font-size:13px; color:var(--muted); margin-bottom:6px; font-weight:600}
-  input[type="text"], input[type="number"], input[type="date"], select, textarea{width:100%; padding:10px 12px; border-radius:8px; border:1px solid #dbe7ef; font-size:14px; background: #fbfdff;}
+  input[type="text"], input[type="number"], input[type="date"], input[type="email"], select, textarea{width:100%; padding:10px 12px; border-radius:8px; border:1px solid #dbe7ef; font-size:14px; background:#fbfdff; font-family:inherit;}
+  input.input-error{border-color:var(--danger)!important; background:#fff5f5!important;}
+  .error-msg{color:var(--danger); font-size:12px; margin-top:4px; display:none;}
+  .error-msg.visible{display:block;}
   textarea{min-height:80px; resize:vertical}
   .row{display:flex; gap:10px}
   .row .field{flex:1}
   .small-note{font-size:12px; color:var(--muted); margin-top:6px}
 
   .tabs{display:flex; gap:8px; margin-bottom:12px}
-  .tab{padding:8px 12px; border-radius:8px; cursor:pointer; font-weight:600; color:var(--muted); background:transparent}
+  .tab{padding:8px 12px; border-radius:8px; cursor:pointer; font-weight:600; color:var(--muted); background:transparent; border:0; font-family:inherit; font-size:14px;}
   .tab.active{background:linear-gradient(180deg, rgba(11,74,111,0.07), rgba(11,74,111,0.03)); color:var(--primary)}
 
   .maincard{background:linear-gradient(180deg,rgba(255,255,255,0.85), var(--card)); padding:18px; border-radius:12px; box-shadow:0 6px 20px rgba(11,74,111,0.04);}
@@ -61,12 +64,11 @@
 
   .muted{color:var(--muted); font-size:13px}
   .right{text-align:right}
-  .totals{display:flex; gap:12px; justify-content:flex-end; margin-top:12px; align-items:center}
+  .totals{display:flex; gap:12px; justify-content:flex-end; margin-top:12px; align-items:center; flex-wrap:wrap;}
   .totals .box{background:#f8fbfd; padding:10px 12px; border-radius:8px; font-weight:700; color:var(--primary)}
 
-  /* PRODUCTS UI additions */
-  .prod-search{display:flex; gap:10px; align-items:center; margin-bottom:12px}
-  .prod-search input[type="text"]{flex:1}
+  .prod-search{display:flex; gap:10px; align-items:center; margin-bottom:12px; flex-wrap:wrap;}
+  .prod-search input[type="text"]{flex:1; min-width:160px;}
   .catalog-list{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; margin-top:10px}
   .catalog-item{background:linear-gradient(180deg,#fff,#f7fbff); border:1px solid rgba(11,74,111,0.06); padding:10px; border-radius:10px; display:flex; flex-direction:column; gap:8px}
   .catalog-item h4{margin:0; font-size:14px; color:var(--deep-blue)}
@@ -77,71 +79,79 @@
   .expand-row{display:flex; gap:10px; margin-bottom:8px}
   .expand-row .field{flex:1}
 
-  .expand-toggle{background:transparent;border:0;color:var(--accent);cursor:pointer;font-weight:700;padding:6px}
+  .expand-toggle{background:transparent;border:0;color:var(--accent);cursor:pointer;font-weight:700;padding:6px; font-size:16px;}
   .icon-btn{background:transparent;border:0;cursor:pointer}
 
-  /* Modal styles */
+  /* Modal */
   .modal-back {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0,0,0,0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
+    position: fixed; top:0; left:0; width:100%; height:100%;
+    background: rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:1000;
   }
   .modal {
-    background: white;
-    padding: 20px;
-    border-radius: 12px;
-    width: 90%;
-    max-width: 800px;
-    max-height: 90vh;
-    overflow-y: auto;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    background:white; padding:20px; border-radius:12px; width:90%; max-width:800px;
+    max-height:90vh; overflow-y:auto; box-shadow:0 10px 30px rgba(0,0,0,0.2);
   }
-  .grid2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-  }
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:20px}
 
-  /* small responsive tweaks */
+  /* Expand panel impostos — sempre visível no modal (lado direito) */
+  .impostos-panel{background:#fbfdff; padding:12px; border-radius:10px; border:1px solid #dbe7ef;}
+  .impostos-panel h4{margin:0 0 10px; color:var(--primary); font-size:14px;}
+
+  /* NF vinculadas */
+  .nf-tags{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
+  .nf-tag{background:#e9f3fb; color:var(--primary); padding:4px 10px; border-radius:6px; font-size:13px; font-weight:600; display:flex; align-items:center; gap:6px;}
+  .nf-tag button{background:none; border:none; cursor:pointer; color:var(--danger); font-size:14px; padding:0; line-height:1;}
+
+  /* Fornecedor no item — campo editável */
+  .fornec-editavel-wrap{position:relative;}
+  .fornec-sugestoes{position:absolute; top:100%; left:0; right:0; background:#fff; border:1px solid #dbe7ef; border-radius:8px; z-index:10; max-height:140px; overflow-y:auto; box-shadow:0 4px 12px rgba(0,0,0,0.1); display:none;}
+  .fornec-sugestoes div{padding:8px 12px; cursor:pointer; font-size:13px;}
+  .fornec-sugestoes div:hover{background:#f0f7ff;}
+
   @media (max-width:980px){ .grid{grid-template-columns:1fr;} .panel{order:2} .catalog-list{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));} }
-  @media (max-width:560px){ .logo{width:36px;height:36px} header.top{flex-direction:column; gap:10px; align-items:flex-start} .actions{width:100%; justify-content:space-between} .expand-row{flex-direction:column} .grid2{grid-template-columns:1fr} }
+  @media (max-width:560px){ .logo{width:36px;height:36px} header.top{flex-direction:column; gap:10px; align-items:flex-start} .actions{width:100%; justify-content:space-between; flex-wrap:wrap;} .expand-row{flex-direction:column} .grid2{grid-template-columns:1fr} }
 
   /* print */
-  @media print{ body{background:white} header.top, .actions, .btn, .tabs {display:none} .app{max-width:100%} }
+  @media print{
+    body{background:white}
+    header.top, .actions, .btn, .tabs, .prod-search, #catalog-container, #oc-list, .tb-actions { display:none!important; }
+    .app{max-width:100%; padding:0;}
+    .maincard, .panel{ box-shadow:none; border:1px solid #ddd; }
+    .section[data-panel]:not([data-panel="geral"]):not([data-panel="produtos"]):not([data-panel="pagamento"]):not([data-panel="entrega"]){ display:none!important; }
+    [data-panel] { display:block!important; }
+    /* Esconder aba anexos no print se não houver arquivos */
+    .section[data-panel="anexos"].sem-anexos { display:none!important; }
+    /* Garantir que campos readonly apareçam */
+    input[readonly]{ border:none; background:transparent; padding:0; }
+  }
 
   .text-danger{color:var(--danger)} .text-success{color:var(--success)}
-  .file-list{display:flex; gap:8px; flex-wrap:wrap} .file-item{background:#f7f9fb; padding:6px 8px; border-radius:8px; font-size:13px} .link{color:var(--accent); cursor:pointer; text-decoration:underline}
+  .file-list{display:flex; gap:8px; flex-wrap:wrap}
+  .file-item{background:#f7f9fb; padding:6px 8px; border-radius:8px; font-size:13px}
+  .link{color:var(--accent); cursor:pointer; text-decoration:underline}
 </style>
 </head>
 <body>
 <div class="app" role="application" aria-labelledby="app-title">
   <header class="top" role="banner">
-    <div class="brand" aria-hidden="false">
+    <div class="brand">
       <div class="logo" aria-hidden="true">OC</div>
       <div>
-        <h1 id="app-title">Sistema Simulado — Ordem de Compra (Modelo Digital)</h1>
+        <h1 id="app-title">Sistema — Ordem de Compra</h1>
         <p class="lead">Registro digital de ordens de compra — salva localmente no navegador</p>
       </div>
     </div>
-
     <div class="actions" role="region" aria-label="Ações principais">
       <button class="btn ghost" id="btn-new">Nova OC</button>
       <button class="btn primary" id="btn-save">Salvar</button>
-      <button class="btn" id="btn-download">Baixar (JSON)</button>
-      <button class="btn" id="btn-email">Enviar por E-mail</button>
-      <button class="btn ghost" id="btn-print">Imprimir</button>
+      <button class="btn ghost" id="btn-download">Baixar (JSON)</button>
+      <button class="btn ghost" id="btn-email">Enviar por E-mail</button>
+      <button class="btn ghost" id="btn-print">Imprimir / PDF</button>
     </div>
   </header>
 
   <div class="grid" role="main">
-    <!-- LEFT: Dados gerais -->
+
     <aside class="panel" aria-labelledby="panel-title">
       <h2 id="panel-title" style="font-size:16px; margin-bottom:12px">Dados da Ordem</h2>
 
@@ -149,25 +159,32 @@
         <label for="codigo">Código</label>
         <input id="codigo" type="text" placeholder="Ex: OC-2025-0001" />
       </div>
-
       <div class="field">
         <label for="empresa">Empresa</label>
-        <input id="empresa" type="text" placeholder="Digite o nome da empresa..." />
+        <input id="empresa" type="text" placeholder="Nome da empresa..." />
       </div>
-
       <div class="field">
         <label for="deposito">Depósito</label>
-        <input id="deposito" type="text" placeholder="Digite o depósito..." />
+        <input id="deposito" type="text" placeholder="Nome do depósito..." />
       </div>
-
       <div class="field">
         <label for="fornecedor">Fornecedor</label>
-        <input id="fornecedor" type="text" placeholder="Digite o fornecedor..." />
+        <input id="fornecedor" type="text" placeholder="Nome do fornecedor..." />
       </div>
 
       <div class="field">
         <label for="operacao">Tipo de Operação</label>
-        <input id="operacao" type="text" placeholder="Ex: Compra Nacional, Importação..." />
+        <select id="operacao">
+          <option value="">— Selecione —</option>
+          <option value="compra_nacional">Compra Nacional</option>
+          <option value="importacao">Importação</option>
+          <option value="compra_servico">Compra de Serviço</option>
+          <option value="ativo_imobilizado">Ativo Imobilizado</option>
+          <option value="uso_consumo">Uso e Consumo</option>
+          <option value="triangulacao">Triangulação</option>
+          <option value="bonificacao">Bonificação</option>
+          <option value="devolucao">Devolução ao Fornecedor</option>
+        </select>
       </div>
 
       <div class="field">
@@ -194,37 +211,31 @@
 
       <div style="height:10px"></div>
       <div class="small-note">Ações rápidas</div>
-      <div style="margin-top:8px; display:flex; gap:6px">
+      <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn small ghost" id="btn-duplicate">Duplicar</button>
         <button class="btn small ghost" id="btn-generate-invoice">Gerar Nota Entrada</button>
         <button class="btn small ghost" id="btn-clear">Limpar</button>
       </div>
     </aside>
 
-    <!-- RIGHT: Conteúdo principal com abas -->
     <section class="maincard" aria-labelledby="main-title">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px">
-        <div>
-          <div class="tabs" role="tablist" aria-label="Seções da Ordem">
-            <div class="tab active" data-tab="geral" role="tab" tabindex="0">Geral</div>
-            <div class="tab" data-tab="produtos" role="tab" tabindex="0">Produtos</div>
-            <div class="tab" data-tab="frete" role="tab" tabindex="0">Frete</div>
-            <div class="tab" data-tab="pagamento" role="tab" tabindex="0">Pagamento</div>
-            <div class="tab" data-tab="entrega" role="tab" tabindex="0">Entrega</div>
-            <div class="tab" data-tab="anexos" role="tab" tabindex="0">Anexos</div>
-          </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; flex-wrap:wrap;">
+        <div class="tabs" role="tablist" aria-label="Seções da Ordem">
+          <button class="tab active" data-tab="geral" role="tab">Geral</button>
+          <button class="tab" data-tab="produtos" role="tab">Produtos</button>
+          <button class="tab" data-tab="frete" role="tab">Frete</button>
+          <button class="tab" data-tab="pagamento" role="tab">Pagamento</button>
+          <button class="tab" data-tab="entrega" role="tab">Entrega</button>
+          <button class="tab" data-tab="anexos" role="tab">Anexos</button>
         </div>
-
         <div style="display:flex; gap:8px; align-items:center;">
           <div class="muted">Total (R$)</div>
           <div class="chip" id="totalGlobal">R$ 0,00</div>
         </div>
       </div>
 
-      <!-- GERAL -->
       <div class="section" data-panel="geral" role="region" aria-label="Geral">
         <div class="section-title"><h3>Informações Gerais</h3></div>
-
         <div class="row">
           <div class="field">
             <label for="codigo-oc">Código OC</label>
@@ -239,56 +250,38 @@
             </select>
           </div>
         </div>
-
         <div class="field">
           <label for="observacoes">Observações</label>
           <textarea id="observacoes" placeholder="Informações adicionais sobre a ordem..."></textarea>
         </div>
       </div>
 
-      <!-- PRODUTOS -->
       <div class="section" data-panel="produtos" role="region" aria-label="Produtos" hidden>
         <div class="section-title">
           <h3>Produtos</h3>
-          <div>
-            <button class="btn ghost" id="btn-add-prod">Adicionar Item</button>
-          </div>
+          <button class="btn ghost" id="btn-add-prod">+ Adicionar Item</button>
         </div>
-
-        <!-- Catalog / Search area -->
         <div class="prod-search">
-          <input id="catalog-search" type="text" placeholder="Nome do produto, código ou parte..." aria-label="Pesquisar produtos"/>
-          <input id="catalog-qty" type="number" min="1" value="1" style="width:110px" />
+          <input id="catalog-search" type="text" placeholder="Nome do produto, código..." aria-label="Pesquisar produtos"/>
+          <input id="catalog-qty" type="number" min="1" value="1" style="width:90px" />
           <button class="btn primary" id="catalog-add">Adicionar</button>
           <button class="btn ghost" id="catalog-toggle">Ver Catálogo</button>
         </div>
-
         <div id="catalog-container" style="display:none; margin-bottom:12px">
           <div class="catalog-list" id="catalog-list"></div>
         </div>
-
         <div style="overflow:auto; max-height:420px;">
-          <table aria-describedby="produtos-desc">
+          <table>
             <thead>
               <tr>
-                <th></th>
-                <th>Código</th>
-                <th>Descrição</th>
-                <th>Qtd</th>
-                <th>Valor Unit. (R$)</th>
-                <th>Frete (R$)</th>
-                <th>Despesas (R$)</th>
-                <th>Previsão</th>
-                <th>Total (R$)</th>
-                <th>Ações</th>
+                <th></th><th>Código</th><th>Descrição</th><th>Qtd</th>
+                <th>Valor Unit.</th><th>Frete</th><th>Despesas</th>
+                <th>Previsão</th><th>Total</th><th>Ações</th>
               </tr>
             </thead>
-            <tbody id="prod-body">
-              <!-- itens -->
-            </tbody>
+            <tbody id="prod-body"></tbody>
           </table>
         </div>
-
         <div class="totals">
           <div class="box" id="sumProdutos">Produtos: R$ 0,00</div>
           <div class="box" id="sumFrete">Frete: R$ 0,00</div>
@@ -297,65 +290,51 @@
         </div>
       </div>
 
-      <!-- FRETE -->
       <div class="section" data-panel="frete" role="region" aria-label="Frete" hidden>
         <div class="section-title"><h3>Informações de Frete</h3></div>
-
         <div class="row">
           <div class="field">
             <label for="frete-conta">Frete por Conta</label>
             <select id="frete-conta">
-              <option>Fornecedor</option>
-              <option>Empresa</option>
-              <option>Terceiro</option>
+              <option>Fornecedor</option><option>Empresa</option><option>Terceiro</option>
             </select>
           </div>
-
           <div class="field">
             <label for="prev-entrega">Previsão de Entrega (geral)</label>
             <input id="prev-entrega" type="date" />
           </div>
         </div>
-
         <div class="field">
           <label><input type="checkbox" id="somar-frete" /> Somar frete ao valor total do produto</label>
         </div>
       </div>
 
-      <!-- PAGAMENTO -->
       <div class="section" data-panel="pagamento" role="region" aria-label="Pagamento" hidden>
         <div class="section-title"><h3>Informações de Pagamento</h3></div>
-
         <div class="row">
           <div class="field">
             <label for="plano-conta">Plano de Conta</label>
             <select id="plano-conta">
-              <option>Compras Gerais</option>
-              <option>Ativo Imobilizado</option>
+              <option>Compras Gerais</option><option>Ativo Imobilizado</option>
             </select>
           </div>
           <div class="field">
             <label for="grupo">Grupo</label>
-            <select id="grupo"><option>Padrao</option></select>
+            <select id="grupo"><option>Padrão</option><option>Especial</option></select>
           </div>
         </div>
-
         <div class="row">
           <div class="field">
             <label for="forma-pgto">Forma de Pagamento</label>
             <select id="forma-pgto">
-              <option>À vista</option>
-              <option>30 dias</option>
-              <option>60 dias</option>
+              <option>À vista</option><option>30 dias</option><option>60 dias</option><option>90 dias</option>
             </select>
           </div>
-
           <div class="field">
             <label for="entrada">Entrada (R$)</label>
             <input id="entrada" type="number" min="0" step="0.01" value="0" />
           </div>
         </div>
-
         <div class="row">
           <div class="field">
             <label for="parcelas">Parcelas</label>
@@ -366,145 +345,142 @@
             <input id="valor-frete-tot" type="number" min="0" step="0.01" value="0" />
           </div>
         </div>
-
         <div class="row">
           <div class="field">
             <label for="valor-despesas">Valor Despesas (R$)</label>
             <input id="valor-despesas" type="number" min="0" step="0.01" value="0" />
           </div>
+
           <div class="field">
             <label for="valor-total-sem-frete">Valor Total sem Frete (R$)</label>
-            <input id="valor-total-sem-frete" type="text" readonly value="0" />
+            <input id="valor-total-sem-frete" type="text" readonly value="0,00" />
           </div>
         </div>
-
         <div class="row">
           <div class="field">
             <label for="valor-total">Valor Total (R$)</label>
-            <input id="valor-total" type="text" readonly value="0" />
+            <input id="valor-total" type="text" readonly value="0,00" />
           </div>
           <div class="field">
             <label for="valor-total-ipi">Valor Total com IPI (R$)</label>
-            <input id="valor-total-ipi" type="text" readonly value="0" />
+            <input id="valor-total-ipi" type="text" readonly value="0,00" />
           </div>
         </div>
-
         <div class="field">
           <label for="det-fatur">Detalhes Faturamento</label>
           <input id="det-fatur" type="text" />
         </div>
-
         <div class="row">
           <div class="field">
             <label for="valor-minimo">Valor Mínimo Compra (R$)</label>
             <input id="valor-minimo" type="number" min="0" step="0.01" />
           </div>
+
           <div class="field">
             <label for="email-fornec">E-mail Fornecedor</label>
-            <input id="email-fornec" type="text" />
+            <input id="email-fornec" type="email" placeholder="fornecedor@email.com" />
+            <div class="error-msg" id="err-email-fornec">E-mail inválido. Ex: nome@dominio.com</div>
           </div>
         </div>
-
         <div class="row">
+
           <div class="field">
             <label for="email-resp">E-mail Responsável Aprovação</label>
-            <input id="email-resp" type="text" />
+            <input id="email-resp" type="email" placeholder="responsavel@empresa.com" />
+            <div class="error-msg" id="err-email-resp">E-mail inválido. Ex: nome@dominio.com</div>
           </div>
+
           <div class="field">
             <label for="cod-iso">Código ISO Moeda</label>
-            <input id="cod-iso" type="text" placeholder="Ex: BRL, USD" />
+            <select id="cod-iso">
+              <option value="BRL">BRL — Real Brasileiro</option>
+              <option value="USD">USD — Dólar Americano</option>
+              <option value="EUR">EUR — Euro</option>
+              <option value="GBP">GBP — Libra Esterlina</option>
+              <option value="CNY">CNY — Yuan Chinês</option>
+              <option value="ARS">ARS — Peso Argentino</option>
+              <option value="CLP">CLP — Peso Chileno</option>
+              <option value="PYG">PYG — Guarani Paraguaio</option>
+              <option value="UYU">UYU — Peso Uruguaio</option>
+            </select>
           </div>
         </div>
 
         <div class="field">
-          <label for="nf-vinc">Notas Fiscais Vinculadas</label>
-          <input id="nf-vinc" type="text" readonly />
+          <label>Notas Fiscais Vinculadas</label>
+          <div id="nf-tags" class="nf-tags">
+            <span class="muted" id="nf-vazio" style="font-size:13px;">Nenhuma nota fiscal vinculada. Use "Gerar Nota Entrada".</span>
+          </div>
         </div>
 
         <div class="field">
-          <label for="num-nf">Número Nota Fiscal</label>
-          <input id="num-nf" type="text" />
+          <label for="num-nf">Adicionar Número de Nota Fiscal manualmente</label>
+          <div style="display:flex; gap:8px;">
+            <input id="num-nf" type="text" placeholder="Ex: NF-2025-00123" style="flex:1" />
+            <button class="btn ghost small" id="btn-add-nf">Vincular</button>
+          </div>
         </div>
 
         <div class="field">
           <label for="centro-custo">Centro de Custo</label>
           <select id="centro-custo" multiple size="3">
-            <option>Administrativo</option><option>Produção</option><option>Vendas</option>
+            <option>Administrativo</option><option>Produção</option><option>Vendas</option><option>TI</option>
           </select>
           <div class="small-note">Segure Ctrl/Cmd para selecionar múltiplos</div>
         </div>
       </div>
 
-      <!-- ENTREGA -->
       <div class="section" data-panel="entrega" role="region" aria-label="Entrega" hidden>
         <div class="section-title"><h3>Endereço de Entrega</h3></div>
-
         <div class="field">
           <label for="ent-rua">Rua</label>
-          <input id="ent-rua" type="text" value="Av. Exemplo, 123" />
+          <input id="ent-rua" type="text" placeholder="Av. Exemplo, 123" />
         </div>
         <div class="row">
-          <div class="field">
-            <label for="ent-bairro">Bairro</label>
-            <input id="ent-bairro" type="text" value="Centro" />
-          </div>
-          <div class="field">
-            <label for="ent-cidade">Cidade</label>
-            <input id="ent-cidade" type="text" value="São Paulo" />
-          </div>
+          <div class="field"><label for="ent-bairro">Bairro</label><input id="ent-bairro" type="text" /></div>
+          <div class="field"><label for="ent-cidade">Cidade</label><input id="ent-cidade" type="text" /></div>
         </div>
         <div class="row">
-          <div class="field">
-            <label for="ent-uf">UF</label>
-            <input id="ent-uf" type="text" value="SP" />
-          </div>
-          <div class="field">
-            <label for="ent-cep">CEP</label>
-            <input id="ent-cep" type="text" value="01000-000" />
-          </div>
+          <div class="field"><label for="ent-uf">UF</label><input id="ent-uf" type="text" maxlength="2" /></div>
+          <div class="field"><label for="ent-cep">CEP</label><input id="ent-cep" type="text" placeholder="00000-000" /></div>
         </div>
       </div>
 
-      <!-- ANEXOS -->
-      <div class="section" data-panel="anexos" role="region" aria-label="Anexos" hidden>
+      <div class="section sem-anexos" data-panel="anexos" role="region" aria-label="Anexos" hidden>
         <div class="section-title"><h3>Anexos</h3></div>
-
         <div class="field">
           <label for="file-input">Enviar Arquivos</label>
-          <input id="file-input" type="file" multiple aria-label="Anexar arquivos" />
-          <div class="small-note">Arquivos serão armazenados localmente no navegador (metadados)</div>
+          <input id="file-input" type="file" multiple />
+          <div class="small-note">Arquivos armazenados localmente no navegador</div>
         </div>
-
         <div id="file-list" class="file-list" aria-live="polite"></div>
       </div>
-
     </section>
   </div>
 
-  <!-- LISTA DE OCs SALVAS -->
   <div style="margin-top:18px" class="panel">
     <h3>Ordens Salvas</h3>
     <div id="oc-list" style="margin-top:8px"></div>
   </div>
 </div>
 
-<!-- MODAL ADICIONAR/EDITAR ITEM (usado quando clicar editar) -->
 <div id="modal-prod" class="modal-back" style="display:none" aria-hidden="true">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px">
-      <h3 id="modal-title">Adicionar Item</h3>
-      <div><button class="btn ghost" id="close-modal">Fechar</button></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px">
+      <h3 id="modal-title" style="margin:0; color:var(--primary)">Adicionar Item</h3>
+      <button class="btn ghost" id="close-modal">Fechar</button>
     </div>
 
     <div class="grid2">
+
       <div>
         <div class="field">
           <label for="item-cod">Código</label>
-          <input id="item-cod" type="text" />
+          <input id="item-cod" type="text" placeholder="Ex: P-001" />
         </div>
         <div class="field">
           <label for="item-desc">Descrição</label>
-          <input id="item-desc" type="text" />
+          <input id="item-desc" type="text" placeholder="Nome do produto..." />
         </div>
         <div class="row">
           <div class="field">
@@ -516,7 +492,6 @@
             <input id="item-valor" type="number" step="0.01" min="0" value="0.00" />
           </div>
         </div>
-
         <div class="row">
           <div class="field">
             <label for="item-frete">Frete (R$)</label>
@@ -527,547 +502,527 @@
             <input id="item-desp" type="number" step="0.01" min="0" value="0" />
           </div>
         </div>
-
         <div class="field">
           <label for="item-previsao">Previsão Entrega</label>
           <input id="item-previsao" type="date" />
         </div>
 
         <div class="field">
-          <label for="item-fornec">Fornecedores padrão (simulado)</label>
-          <select id="item-fornec">
-            <option data-price="50">Fornecedor A — último preço R$ 50,00</option>
-            <option data-price="45">Fornecedor B — último preço R$ 45,00</option>
-            <option data-price="52">Fornecedor C — último preço R$ 52,00</option>
-          </select>
-          <div class="small-note">Ao escolher, valor unitário é sugerido (pode editar)</div>
+          <label for="item-fornec-input">Fornecedor do Item</label>
+          <div class="fornec-editavel-wrap">
+            <input id="item-fornec-input" type="text" placeholder="Digite o fornecedor..." autocomplete="off" />
+            <div class="fornec-sugestoes" id="fornec-sugestoes"></div>
+          </div>
+          <div class="small-note">Sugestão do fornecedor da OC. Pode editar livremente.</div>
         </div>
 
-        <div style="margin-top:10px; display:flex; gap:8px">
+        <div style="margin-top:14px;">
           <button class="btn primary" id="save-item">Salvar Item</button>
-          <button class="btn ghost" id="expand-item">Expandir (Impostos/Descontos)</button>
         </div>
       </div>
 
-      <!-- painel direito: impostos e descontos -->
-      <aside style="background:#fbfdff; padding:12px; border-radius:10px">
+      <div class="impostos-panel">
+        <h4>⚡ Impostos &amp; Descontos</h4>
         <div class="field">
-          <label for="item-ipi">Aliquota IPI (%)</label>
+          <label for="item-ipi">Alíquota IPI (%)</label>
           <input id="item-ipi" type="number" min="0" step="0.01" value="0" />
         </div>
         <div class="field">
-          <label for="item-desc-pct">Desconto (%)</label>
-          <input id="item-desc-pct" type="number" min="0" step="0.01" value="0" />
+          <label for="item-icms">Alíquota ICMS (%)</label>
+          <input id="item-icms" type="number" min="0" step="0.01" value="0" />
         </div>
         <div class="field">
-          <label for="item-obs">Observações do item</label>
-          <textarea id="item-obs"></textarea>
+          <label for="item-icms-mva">ICMS Substituição MVA (%)</label>
+          <input id="item-icms-mva" type="number" min="0" step="0.01" value="0" />
         </div>
-      </aside>
+        <div class="field">
+          <label for="item-imp-imp">Imposto Importação (%)</label>
+          <input id="item-imp-imp" type="number" min="0" step="0.01" value="0" />
+        </div>
+        <div class="field">
+          <label for="item-desc-pct">Desconto (%)</label>
+          <input id="item-desc-pct" type="number" min="0" max="100" step="0.01" value="0" />
+        </div>
+        <div class="field">
+          <label for="item-obs">Observações do Item</label>
+          <textarea id="item-obs" style="min-height:60px"></textarea>
+        </div>
+      </div>
     </div>
   </div>
 </div>
 
 <script>
-  // --- Helpers
   const $ = id => document.getElementById(id);
   const fmt = v => Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
-  function money(n){return Math.round((Number(n)||0)*100)/100}
+  const money = n => Math.round((Number(n)||0)*100)/100;
 
-  // --- State
-  let ocStore = JSON.parse(localStorage.getItem('ocs-sim')) || [];
+  const emailRE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  function validateEmail(inputEl, errEl){
+    const v = inputEl.value.trim();
+    if(v === ''){
+      inputEl.classList.remove('input-error');
+      errEl.classList.remove('visible');
+      return true;
+    }
+    const ok = emailRE.test(v);
+    inputEl.classList.toggle('input-error', !ok);
+    errEl.classList.toggle('visible', !ok);
+    return ok;
+  }
+
+  $('email-fornec').addEventListener('blur', () => validateEmail($('email-fornec'), $('err-email-fornec')));
+  $('email-resp').addEventListener('blur', () => validateEmail($('email-resp'), $('err-email-resp')));
+
+  let ocStore = [];
+  try { ocStore = JSON.parse(localStorage.getItem('ocs-sim')) || []; } catch(e){ ocStore = []; }
   let currentOC = createEmptyOC();
   let editingItemIdx = null;
 
-  // product catalog
   const catalog = [
     {codigo:'P-001', nome:'Caderno 100 folhas', preco:100.00, unidade:'UN'},
     {codigo:'P-002', nome:'Caneta Azul', preco:2.50, unidade:'UN'},
     {codigo:'P-003', nome:'Impressora Laser', preco:1240.00, unidade:'UN'},
     {codigo:'P-004', nome:'Caixa de Clips', preco:8.40, unidade:'CX'},
-    {codigo:'P-005', nome:'Papel A4 - 500fls', preco:42.00, unidade:'RL'}
+    {codigo:'P-005', nome:'Papel A4 500fls', preco:42.00, unidade:'RL'}
   ];
 
-  // --- Elements
-  const tabs = document.querySelectorAll('.tab');
-  const panels = document.querySelectorAll('[data-panel]');
-  const prodBody = $('prod-body');
-  const totalGlobal = $('totalGlobal');
-
-  const ocNum = $('oc-num'), codigo = $('codigo'), empresa = $('empresa'), deposito = $('deposito'), fornecedor = $('fornecedor');
-  const operacao = $('operacao'), situacao = $('situacao'), dataField = $('data');
-
-  // produtos area
-  const catalogSearch = $('catalog-search'), catalogQty = $('catalog-qty'), catalogToggle = $('catalog-toggle');
-  const catalogContainer = $('catalog-container'), catalogList = $('catalog-list'), catalogAdd = $('catalog-add');
-  const btnAddProd = $('btn-add-prod');
-
-  // totals
-  const sumProdutosEl = $('sumProdutos'), sumFreteEl = $('sumFrete'), sumDespesasEl = $('sumDespesas'), sumIPIEl = $('sumIPI');
-  const valorFreteTot = $('valor-frete-tot'), valorDespesas = $('valor-despesas'), somarFrete = $('somar-frete');
-  const entrada = $('entrada'), parcelas = $('parcelas'), valorTotal = $('valor-total'), valorTotalIPI = $('valor-total-ipi'), valorTotalSemFrete = $('valor-total-sem-frete');
-
-  // modal fields
-  const modal = $('modal-prod'), closeModalBtn = $('close-modal'), saveItemBtn = $('save-item');
-  const itemCod = $('item-cod'), itemDesc = $('item-desc'), itemQtd = $('item-qtd'), itemValor = $('item-valor');
-  const itemFrete = $('item-frete'), itemDesp = $('item-desp'), itemPrev = $('item-previsao'), itemFornec = $('item-fornec');
-  const itemIPI = $('item-ipi'), itemDescPct = $('item-desc-pct'), itemObs = $('item-obs'), btnExpand = $('expand-item');
-
-  // --- create empty OC
   function createEmptyOC(){
     return {
-      id: Date.now(),
-      codigo: '',
-      empresa: 'Empresa A',
-      deposito:'Depósito Central',
-      fornecedor:'',
-      operacao:'Compra Nacional',
-      situacao:'Pendente',
-      data: new Date().toISOString().slice(0,10),
-      codigoOC:'',
-      prioridade:'Normal',
-      observacoes:'',
-      produtos:[],
-      freteInfo:{porConta:'Fornecedor', previsao:null, somar:false},
-      pagamento:{plano:'Compras Gerais',grupo:'Padrao',forma:'À vista',entrada:0,parcelas:1,valorFrete:0,valorDespesas:0},
+      id: Date.now(), codigo:'', empresa:'', deposito:'', fornecedor:'',
+      operacao:'', situacao:'Pendente', data: new Date().toISOString().slice(0,10),
+      codigoOC:'', prioridade:'Normal', observacoes:'',
+      produtos:[], freteInfo:{porConta:'Fornecedor', previsao:null, somar:false},
+      pagamento:{plano:'Compras Gerais',grupo:'Padrão',forma:'À vista',entrada:0,parcelas:1,valorFrete:0,valorDespesas:0},
       entrega:{rua:'',bairro:'',cidade:'',uf:'',cep:''},
       anexos:[], notas:[]
     };
   }
 
-  // --- init
-  function init(){
-    currentOC = createEmptyOC();
-    renderForm();
-    attachEvents();
-    renderOCList();
-    generateAutoOCNumber();
-    renderCatalog(); // initial catalog
+  document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => switchTab(t.dataset.tab));
+  });
+
+  function switchTab(name){
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab===name));
+    document.querySelectorAll('[data-panel]').forEach(p => p.dataset.panel===name ? p.removeAttribute('hidden') : p.setAttribute('hidden',''));
   }
 
-  function generateAutoOCNumber(){
-    const next = (ocStore.length + 1).toString().padStart(4,'0');
-    ocNum.value = `OC-${new Date().getFullYear()}-${next}`; // Corrigido o template string
-  }
+  $('catalog-toggle').addEventListener('click', () => {
+    const c = $('catalog-container');
+    c.style.display = c.style.display === 'none' ? 'block' : 'none';
+  });
 
-  function renderForm(){
-    codigo.value = currentOC.codigo; empresa.value = currentOC.empresa; deposito.value = currentOC.deposito;
-    fornecedor.value = currentOC.fornecedor; operacao.value = currentOC.operacao; situacao.value = currentOC.situacao;
-    dataField.value = currentOC.data;
-    renderProducts(); calcAllTotals();
-  }
-
-  // tabs behavior
-  function attachEvents() {
-    tabs.forEach(t=>{ 
-      t.addEventListener('click', ()=>switchTab(t.dataset.tab)); 
-      t.addEventListener('keydown', e=>{ 
-        if(e.key==='Enter' || e.key===' ') { 
-          e.preventDefault(); 
-          switchTab(t.dataset.tab);
-        }
-      });
-    });
-  }
-  
-  function switchTab(name){ 
-    tabs.forEach(t=>t.classList.toggle('active', t.dataset.tab===name)); 
-    panels.forEach(p=> p.dataset.panel===name ? p.removeAttribute('hidden') : p.setAttribute('hidden','')); 
-  }
-
-  // --- Catalog handling
-  catalogToggle.addEventListener('click', ()=>{ catalogContainer.style.display = catalogContainer.style.display === 'none' ? 'block' : 'none'; });
   function renderCatalog(filter=''){
-    catalogList.innerHTML = '';
+    const list = $('catalog-list');
+    list.innerHTML = '';
     const f = (filter||'').toLowerCase();
-    const list = catalog.filter(c=> c.nome.toLowerCase().includes(f) || c.codigo.toLowerCase().includes(f));
-    list.forEach(p=>{
-      const el = document.createElement('div'); el.className='catalog-item';
-      el.innerHTML = `<h4>${p.nome}</h4><div class="meta">Código: ${p.codigo} · R$ ${fmt(p.preco)}</div>
-        <div class="catalog-actions">
-          <button class="btn small ghost" data-code="${p.codigo}" data-action="select">Selecionar</button>
-          <button class="btn small primary" data-code="${p.codigo}" data-action="add">Adicionar</button>
-        </div>`;
-      catalogList.appendChild(el);
-    });
-    // attach handlers
-    catalogList.querySelectorAll('button').forEach(b=>{
-      b.addEventListener('click', (e)=>{
-        const code = e.currentTarget.dataset.code;
-        const action = e.currentTarget.dataset.action;
-        const qty = Number(catalogQty.value)||1;
-        const product = catalog.find(x=>x.codigo===code);
-        if(!product) return;
-        if(action==='select'){
-          // prefill search input
-          catalogSearch.value = product.nome;
-        } else if(action==='add'){
-          addProductFromCatalog(product, qty);
-        }
+    catalog.filter(c => c.nome.toLowerCase().includes(f) || c.codigo.toLowerCase().includes(f))
+      .forEach(p => {
+        const el = document.createElement('div'); el.className = 'catalog-item';
+        el.innerHTML = `<h4>${p.nome}</h4><div class="meta">Código: ${p.codigo} · R$ ${fmt(p.preco)} / ${p.unidade}</div>
+          <div class="catalog-actions">
+            <button class="btn small ghost" data-code="${p.codigo}" data-action="select">Selecionar</button>
+            <button class="btn small primary" data-code="${p.codigo}" data-action="add">+ Adicionar</button>
+          </div>`;
+        list.appendChild(el);
       });
-    });
+    list.querySelectorAll('button').forEach(b => b.addEventListener('click', e => {
+      const product = catalog.find(x => x.codigo === e.currentTarget.dataset.code);
+      if(!product) return;
+      if(e.currentTarget.dataset.action === 'select') $('catalog-search').value = product.nome;
+      else addProductFromCatalog(product, Number($('catalog-qty').value)||1);
+    }));
   }
-  catalogSearch.addEventListener('input', ()=> renderCatalog(catalogSearch.value));
-  catalogAdd.addEventListener('click', ()=>{
-    const q = catalogSearch.value.trim();
-    const qty = Number(catalogQty.value)||1;
-    if(!q){ alert('Pesquisar ou digitar nome do produto para adicionar'); return; }
-    // try find in catalog by name/code
-    const found = catalog.find(c=> c.nome.toLowerCase()===q.toLowerCase() || c.codigo.toLowerCase()===q.toLowerCase() || c.nome.toLowerCase().includes(q.toLowerCase()));
-    if(found){ addProductFromCatalog(found, qty); }
-    else {
-      // create simple custom product
-      const custom = {codigo:'-', nome:q, preco:0.00, unidade:'UN'};
-      addProductFromCatalog(custom, qty);
-    }
+
+  $('catalog-search').addEventListener('input', () => renderCatalog($('catalog-search').value));
+  $('catalog-add').addEventListener('click', () => {
+    const q = $('catalog-search').value.trim();
+    if(!q){ alert('Digite o nome ou código do produto.'); return; }
+    const found = catalog.find(c => c.nome.toLowerCase().includes(q.toLowerCase()) || c.codigo.toLowerCase() === q.toLowerCase());
+    addProductFromCatalog(found || {codigo:'-', nome:q, preco:0, unidade:'UN'}, Number($('catalog-qty').value)||1);
   });
 
   function addProductFromCatalog(product, qty){
-    const it = {
-      codigo: product.codigo || '-',
-      descricao: product.nome || '',
-      quantidade: Number(qty)||1,
-      valorUnitario: money(product.preco||0),
-      frete: 0, despesas:0, prevEntrega:null,
-      fornecedor: product.fornecedor || '',
-      ipi:0, descontoPct:0, obs:'', unidade:product.unidade||'UN'
-    };
-    currentOC.produtos.push(it);
-    renderProducts();
-    calcAllTotals();
+    currentOC.produtos.push({
+      codigo: product.codigo||'-', descricao: product.nome||'',
+      quantidade: qty, valorUnitario: money(product.preco||0),
+      frete:0, despesas:0, prevEntrega:null,
+      fornecedor: $('fornecedor').value || '',
+      ipi:0, icms:0, icmsMVA:0, impostoImp:0, descontoPct:0, obs:'',
+      unidade: product.unidade||'UN'
+    });
+    renderProducts(); calcAllTotals();
   }
 
-  // show modal (also used by Edit)
-  btnAddProd.addEventListener('click', ()=> openAddModal(null));
-  function openAddModal(idx=null){
+  $('btn-add-prod').addEventListener('click', () => openModal(null));
+  $('close-modal').addEventListener('click', closeModal);
+
+  function openModal(idx){
     editingItemIdx = idx;
-    modal.style.display = 'flex';
-    modal.setAttribute('aria-hidden','false');
-    if(idx!==null && currentOC.produtos[idx]){
-      const it = currentOC.produtos[idx];
-      itemCod.value = it.codigo || '';
-      itemDesc.value = it.descricao || '';
-      itemQtd.value = it.quantidade || 1;
-      itemValor.value = it.valorUnitario || 0;
-      itemFrete.value = it.frete || 0;
-      itemDesp.value = it.despesas || 0;
-      itemPrev.value = it.prevEntrega || '';
-      itemFornec.value = it.fornecedor || itemFornec.options[0].value;
-      itemIPI.value = it.ipi || 0;
-      itemDescPct.value = it.descontoPct || 0;
-      itemObs.value = it.obs || '';
-      $('modal-title').textContent = 'Editar Item';
-    } else {
-      editingItemIdx = null;
-      itemCod.value=''; itemDesc.value=''; itemQtd.value=1; itemValor.value=0; itemFrete.value=0; itemDesp.value=0;
-      itemPrev.value=''; itemFornec.value=itemFornec.options[0].value; itemIPI.value=0; itemDescPct.value=0; itemObs.value='';
-      $('modal-title').textContent = 'Adicionar Item';
-    }
+    $('modal-prod').style.display = 'flex';
+    $('modal-prod').setAttribute('aria-hidden','false');
+    const it = (idx !== null && currentOC.produtos[idx]) ? currentOC.produtos[idx] : null;
+    $('modal-title').textContent = it ? 'Editar Item' : 'Adicionar Item';
+    $('item-cod').value      = it ? it.codigo : '';
+    $('item-desc').value     = it ? it.descricao : '';
+    $('item-qtd').value      = it ? it.quantidade : 1;
+    $('item-valor').value    = it ? it.valorUnitario : 0;
+    $('item-frete').value    = it ? it.frete : 0;
+    $('item-desp').value     = it ? it.despesas : 0;
+    $('item-previsao').value = it ? (it.prevEntrega||'') : '';
+    $('item-fornec-input').value = it ? (it.fornecedor||'') : ($('fornecedor').value||'');
+    $('item-ipi').value      = it ? (it.ipi||0) : 0;
+    $('item-icms').value     = it ? (it.icms||0) : 0;
+    $('item-icms-mva').value = it ? (it.icmsMVA||0) : 0;
+    $('item-imp-imp').value  = it ? (it.impostoImp||0) : 0;
+    $('item-desc-pct').value = it ? (it.descontoPct||0) : 0;
+    $('item-obs').value      = it ? (it.obs||'') : '';
   }
-  closeModalBtn.addEventListener('click', closeModal);
-  function closeModal(){ modal.style.display='none'; modal.setAttribute('aria-hidden','true'); }
 
-  saveItemBtn.addEventListener('click', ()=>{
+  function closeModal(){
+    $('modal-prod').style.display = 'none';
+    $('modal-prod').setAttribute('aria-hidden','true');
+    $('fornec-sugestoes').style.display = 'none';
+  }
+
+  $('item-fornec-input').addEventListener('input', function(){
+    const v = this.value.trim().toLowerCase();
+    const sug = $('fornec-sugestoes');
+    const ocs = (ocStore.map(o=>o.fornecedor).concat([$('fornecedor').value])).filter((f,i,a)=>f&&a.indexOf(f)===i);
+    const matches = v ? ocs.filter(f=>f.toLowerCase().includes(v)) : ocs;
+    if(matches.length === 0){ sug.style.display='none'; return; }
+    sug.innerHTML = matches.map(f=>`<div>${f}</div>`).join('');
+    sug.style.display = 'block';
+    sug.querySelectorAll('div').forEach(d => d.addEventListener('click', ()=>{
+      $('item-fornec-input').value = d.textContent;
+      sug.style.display = 'none';
+    }));
+  });
+  $('item-fornec-input').addEventListener('blur', () => setTimeout(()=>{ $('fornec-sugestoes').style.display='none'; }, 150));
+
+  $('save-item').addEventListener('click', () => {
     const it = {
-      codigo: itemCod.value.trim() || '-',
-      descricao: itemDesc.value.trim() || '',
-      quantidade: Number(itemQtd.value)||0,
-      valorUnitario: money(itemValor.value),
-      frete: money(itemFrete.value),
-      despesas: money(itemDesp.value),
-      prevEntrega: itemPrev.value || null,
-      fornecedor: itemFornec.value,
-      ipi: money(itemIPI.value),
-      descontoPct: money(itemDescPct.value),
-      obs: itemObs.value || ''
+      codigo:      $('item-cod').value.trim() || '-',
+      descricao:   $('item-desc').value.trim(),
+      quantidade:  Number($('item-qtd').value)||0,
+      valorUnitario: money($('item-valor').value),
+      frete:       money($('item-frete').value),
+      despesas:    money($('item-desp').value),
+      prevEntrega: $('item-previsao').value || null,
+      fornecedor:  $('item-fornec-input').value.trim(),
+      ipi:         money($('item-ipi').value),
+      icms:        money($('item-icms').value),
+      icmsMVA:     money($('item-icms-mva').value),
+      impostoImp:  money($('item-imp-imp').value),
+      descontoPct: money($('item-desc-pct').value),
+      obs:         $('item-obs').value
     };
-    if(!it.descricao || it.quantidade<=0){ alert('Preencha descrição e quantidade válida'); return; }
-    if(editingItemIdx!==null){ currentOC.produtos[editingItemIdx] = it; }
-    else { currentOC.produtos.push(it); }
+    if(!it.descricao || it.quantidade <= 0){ alert('Preencha descrição e quantidade válida.'); return; }
+    if(editingItemIdx !== null) currentOC.produtos[editingItemIdx] = it;
+    else currentOC.produtos.push(it);
     closeModal(); renderProducts(); calcAllTotals();
   });
 
-function renderProducts() {
-  prodBody.innerHTML = '';
+  function renderProducts(){
+    const body = $('prod-body');
+    body.innerHTML = '';
+    currentOC.produtos.forEach((p, idx) => {
+      const base = p.valorUnitario * p.quantidade;
+      const desc = base * (p.descontoPct||0) / 100;
+      const ipiVal = (p.ipi||0) / 100 * (base - desc);
+      const total = money(base - desc + (p.frete||0) + (p.despesas||0) + ipiVal);
 
-  currentOC.produtos.forEach((p, idx) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><button class="expand-toggle" data-idx="${idx}" aria-label="Expandir detalhes">▾</button></td>
+        <td>${p.codigo||'-'}</td>
+        <td>${p.descricao||''}<div class="muted">${p.unidade?'Unid: '+p.unidade:''}</div></td>
+        <td>${p.quantidade}</td>
+        <td>R$ ${fmt(p.valorUnitario)}</td>
+        <td>R$ ${fmt(p.frete)}</td>
+        <td>R$ ${fmt(p.despesas)}</td>
+        <td>${p.prevEntrega||'-'}</td>
+        <td><strong>R$ ${fmt(total)}</strong></td>
+        <td class="tb-actions">
+          <button class="btn small ghost" data-action="edit" data-idx="${idx}">✏️</button>
+          <button class="btn small ghost" data-action="del" data-idx="${idx}">🗑️</button>
+        </td>`;
+      body.appendChild(tr);
 
-    const totalProduto = money(
-      (p.valorUnitario * p.quantidade) *
-      (1 - (p.descontoPct || 0) / 100) +
-      (p.frete || 0) +
-      (p.despesas || 0) +
-      ((p.ipi || 0) / 100 * (p.valorUnitario * p.quantidade))
-    );
-
-    // === TABELA PRINCIPAL ===
-    const tr = document.createElement('tr');
-    tr.dataset.idx = idx;
-    tr.innerHTML = `
-      <td style="width:42px"><button class="expand-toggle" data-idx="${idx}" aria-expanded="false">▾</button></td>
-      <td>${p.codigo || '-'}</td>
-      <td>${p.descricao || ''}<div class="muted" style="font-size:12px">${p.unidade ? 'Unidade: ' + p.unidade : ''}</div></td>
-      <td>${p.quantidade}</td>
-      <td>R$ ${fmt(p.valorUnitario)}</td>
-      <td>R$ ${fmt(p.frete)}</td>
-      <td>R$ ${fmt(p.despesas)}</td>
-      <td>${p.prevEntrega || '-'}</td>
-      <td>R$ ${fmt(totalProduto)}</td>
-      <td class="tb-actions">
-        <div><button class="btn small ghost" data-action="edit" data-idx="${idx}">✏️</button></div>
-        <div><button class="btn small ghost" data-action="del" data-idx="${idx}">🗑️</button></div>
-      </td>
-    `;
-    prodBody.appendChild(tr);
-
-    // === DETALHES EXPANDIDOS ===
-    const detailsRow = document.createElement('tr');
-    detailsRow.className = 'prod-details-row';
-    detailsRow.style.display = 'none';
-    detailsRow.innerHTML = `
-      <td colspan="10">
-        <div class="expand-card" id="expand-card-${idx}">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px">
-            <strong>Detalhes do Item</strong>
-            <div class="muted">Fornecedor: ${p.fornecedor || '-'}</div>
+      const dr = document.createElement('tr');
+      dr.style.display = 'none';
+      dr.innerHTML = `<td colspan="10">
+        <div class="expand-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px">
+            <strong>Detalhes &amp; Impostos — ${p.descricao}</strong>
+            <div class="muted">Fornecedor: ${p.fornecedor||'—'}</div>
           </div>
-
           <div class="expand-row">
-            <div class="field">
-              <label>ICMS Substituição MVA - %</label>
-              <input type="text" value="${p.icmsMVA || '0,00'}" readonly />
-            </div>
-            <div class="field">
-              <label>ICMS Alíquota - %</label>
-              <input type="text" value="${p.icmsPct || '0,00'}" readonly />
-            </div>
-            <div class="field">
-              <label>Imposto Importação - %</label>
-              <input type="text" value="${p.impostoImp || '0,00'}" readonly />
-            </div>
+            <div class="field"><label>IPI Alíquota (%)</label><input type="text" value="${fmt(p.ipi)}" readonly /></div>
+            <div class="field"><label>ICMS Alíquota (%)</label><input type="text" value="${fmt(p.icms||0)}" readonly /></div>
+            <div class="field"><label>ICMS MVA (%)</label><input type="text" value="${fmt(p.icmsMVA||0)}" readonly /></div>
+            <div class="field"><label>Imposto Importação (%)</label><input type="text" value="${fmt(p.impostoImp||0)}" readonly /></div>
           </div>
-
           <div class="expand-row">
-            <div class="field">
-              <label>IPI Alíquota - %</label>
-              <input type="text" value="${p.ipi || 0}" readonly />
-            </div>
-            <div class="field">
-              <label>Desconto Unitário (R$)</label>
-              <input type="text" value="R$ ${fmt((p.valorUnitario * (p.descontoPct || 0)) / 100)}" readonly />
-            </div>
-            <div class="field">
-              <label>Valor Última Compra (R$)</label>
-              <input type="text" value="R$ ${fmt(p.ultimaCompra || 0)}" readonly />
-            </div>
+            <div class="field"><label>Desconto (%)</label><input type="text" value="${fmt(p.descontoPct)}" readonly /></div>
+            <div class="field"><label>Desconto Unitário (R$)</label><input type="text" value="R$ ${fmt(desc/p.quantidade)}" readonly /></div>
+            <div class="field"><label>Valor IPI (R$)</label><input type="text" value="R$ ${fmt(ipiVal)}" readonly /></div>
+            <div class="field"><label>Total Líquido (R$)</label><input type="text" value="R$ ${fmt(total)}" readonly /></div>
           </div>
-
-          <div class="expand-row">
-            <div class="field">
-              <label>Marca</label>
-              <input type="text" value="${p.marca || ''}" readonly />
-            </div>
-            <div class="field">
-              <label>Solicitante</label>
-              <input type="text" value="${p.solicitante || ''}" readonly />
-            </div>
-            <div class="field">
-              <label>Solicitação Urgente?</label>
-              <input type="text" value="${p.urgente ? 'Sim' : 'Não'}" readonly />
-            </div>
-          </div>
-
-          <div style="margin-top:10px; border-top:1px solid rgba(0,0,0,0.04); padding-top:10px;">
-            <strong>Fornecedores / Histórico</strong>
-            <div style="margin-top:8px; display:grid; grid-template-columns: 1fr 140px 140px; gap:8px;">
-              <div class="muted" style="padding:8px; background:#fff; border-radius:6px">Fornecedor Padrão</div>
-              <div class="muted" style="padding:8px; background:#fff; border-radius:6px; text-align:center">Último Preço</div>
-              <div class="muted" style="padding:8px; background:#fff; border-radius:6px; text-align:center">Última Negociação</div>
-
-              <div style="padding:10px; background:#fff; border-radius:6px">${p.fornecedor || '—'}</div>
-              <div style="padding:10px; background:#fff; border-radius:6px; text-align:center">R$ ${fmt(p.valorUnitario)}</div>
-              <div style="padding:10px; background:#fff; border-radius:6px; text-align:center">R$ ${fmt(p.valorUnitario)}</div>
-            </div>
-          </div>
+          ${p.obs ? `<div class="muted" style="margin-top:6px">Obs: ${p.obs}</div>` : ''}
         </div>
-      </td>
-    `;
-    prodBody.appendChild(detailsRow);
+      </td>`;
+      body.appendChild(dr);
+    });
 
-  }); 
-
-  // ====== ACTION BUTTONS ======
-  prodBody.querySelectorAll('[data-action]').forEach(btn => {
-    btn.addEventListener('click', e => {
-      const idx = Number(btn.dataset.idx);
-      if (btn.dataset.action === 'edit') openAddModal(idx);
-      if (btn.dataset.action === 'del') {
-        if (confirm("Remover item?")) {
-          currentOC.produtos.splice(idx, 1);
-          renderProducts();
-          calcAllTotals();
-        }
+    body.querySelectorAll('[data-action]').forEach(b => b.addEventListener('click', e => {
+      const idx = Number(b.dataset.idx);
+      if(b.dataset.action === 'edit') openModal(idx);
+      if(b.dataset.action === 'del'){
+        if(confirm('Remover item?')){ currentOC.produtos.splice(idx,1); renderProducts(); calcAllTotals(); }
       }
-    });
-  });
+    }));
 
-  // ====== EXPAND / COLLAPSE ======
-  prodBody.querySelectorAll('.expand-toggle').forEach(btn => {
-    btn.addEventListener('click', e => {
+    body.querySelectorAll('.expand-toggle').forEach(btn => btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.idx);
-      const row = prodBody.querySelectorAll('.prod-details-row')[idx];
-      const hidden = row.style.display === 'none';
-      row.style.display = hidden ? '' : 'none';
+      const rows = body.querySelectorAll('tr');
+      const detailRow = rows[idx * 2 + 1];
+      if(!detailRow) return;
+      const hidden = detailRow.style.display === 'none';
+      detailRow.style.display = hidden ? '' : 'none';
       btn.textContent = hidden ? '▴' : '▾';
+      btn.setAttribute('aria-expanded', hidden);
+    }));
+  }
+
+  function calcAllTotals(){
+    const ps = currentOC.produtos;
+
+    const totalProdutos = money(ps.reduce((s,p) => {
+      const base = p.valorUnitario * p.quantidade;
+      return s + base * (1 - (p.descontoPct||0)/100);
+    }, 0));
+
+    const totalFreteProd = money(ps.reduce((s,p) => s + (p.frete||0), 0));
+    const totalFreteGeral = money(Number($('valor-frete-tot').value||0));
+    const totalFrete = totalFreteProd + totalFreteGeral;
+
+    const totalDespesas = money(Number($('valor-despesas').value||0));
+
+    const totalIPI = money(ps.reduce((s,p) => {
+      const base = p.valorUnitario * p.quantidade * (1 - (p.descontoPct||0)/100);
+      return s + (p.ipi||0)/100 * base;
+    }, 0));
+
+    const totalSemFrete = money(totalProdutos + totalDespesas);
+    const total = money(totalProdutos + totalFrete + totalDespesas);
+
+    $('sumProdutos').textContent = 'Produtos: R$ ' + fmt(totalProdutos);
+    $('sumFrete').textContent    = 'Frete: R$ ' + fmt(totalFrete);
+    $('sumDespesas').textContent = 'Despesas: R$ ' + fmt(totalDespesas);
+    $('sumIPI').textContent      = 'IPI: R$ ' + fmt(totalIPI);
+
+    $('valor-total-sem-frete').value = fmt(totalSemFrete);
+    $('valor-total').value           = fmt(total);
+    $('valor-total-ipi').value       = fmt(total + totalIPI);
+    $('totalGlobal').textContent     = 'R$ ' + fmt(total + totalIPI);
+
+    currentOC.totais = { produtos:totalProdutos, frete:totalFrete, despesas:totalDespesas, ipi:totalIPI, total: total+totalIPI };
+  }
+
+  [$('valor-frete-tot'), $('valor-despesas'), $('entrada'), $('parcelas'), $('somar-frete')]
+    .forEach(el => el && el.addEventListener('input', calcAllTotals));
+
+  function renderNFTags(){
+    const wrap = $('nf-tags');
+    const vazio = $('nf-vazio');
+    wrap.querySelectorAll('.nf-tag').forEach(t => t.remove());
+    const notas = currentOC.notas || [];
+    vazio.style.display = notas.length === 0 ? '' : 'none';
+    notas.forEach((n, i) => {
+      const tag = document.createElement('span');
+      tag.className = 'nf-tag';
+      tag.innerHTML = `${n.id} <button title="Remover" data-i="${i}">×</button>`;
+      tag.querySelector('button').addEventListener('click', () => {
+        currentOC.notas.splice(i, 1);
+        renderNFTags();
+      });
+      wrap.appendChild(tag);
     });
+    const nfVinc = $('nf-vinc');
+    if(nfVinc) nfVinc.value = notas.map(n=>n.id).join(', ');
+  }
+
+  $('btn-add-nf').addEventListener('click', () => {
+    const v = $('num-nf').value.trim();
+    if(!v){ alert('Digite o número da nota fiscal.'); return; }
+    currentOC.notas = currentOC.notas || [];
+    if(currentOC.notas.find(n => n.id === v)){ alert('Nota já vinculada.'); return; }
+    currentOC.notas.push({ id: v, data: new Date().toISOString().slice(0,10), manual: true });
+    $('num-nf').value = '';
+    renderNFTags();
   });
 
-}
-
-
-// totals
-function calcAllTotals(){
-  const produtos = currentOC.produtos;
-
-  // TOTAL PRODUTOS
-  const totalProdutos = money(
-    produtos.reduce((s,p)=> 
-      s + (p.valorUnitario * p.quantidade) * (1 - (p.descontoPct||0)/100), 0)
-  );
-
-  // TOTAL FRETE (por produto + frete geral)
-  const totalFrete = money(
-    produtos.reduce((s,p)=> s + (p.frete || 0), 0)
-  ) + money(Number(valorFreteTot.value || 0));
-
-  // TOTAL DESPESAS 
-  const totalDespesas = money(Number(valorDespesas.value || 0));
-
-  // TOTAL IPI
-  const totalIPI = money(
-    produtos.reduce((s,p)=> 
-      s + ((p.ipi||0)/100 * (p.valorUnitario * p.quantidade)), 0)
-  );
-
-  // TOTAL GERAL (sem IPI)
-  const total = totalProdutos + totalFrete + totalDespesas;
-
-  // RESUMO LATERAL
-  sumProdutosEl.textContent = 'Produtos: R$ ' + fmt(totalProdutos);
-  sumFreteEl.textContent = 'Frete: R$ ' + fmt(totalFrete);
-  sumDespesasEl.textContent = 'Despesas: R$ ' + fmt(totalDespesas);
-  sumIPIEl.textContent = 'IPI: R$ ' + fmt(totalIPI);
-
-  // CAMPOS NUMÉRICOS
-  valorTotalSemFrete.value = fmt(totalProdutos); // somente produtos
-  valorTotal.value = fmt(total);                 // produtos + frete + despesas
-  valorTotalIPI.value = fmt(total + totalIPI);   // total + IPI
-  totalGlobal.textContent = 'R$ ' + fmt(total + totalIPI);
-
-  // SALVAR NO OBJETO
-  currentOC.totais = {
-    produtos: totalProdutos,
-    frete: totalFrete,
-    despesas: totalDespesas,
-    ipi: totalIPI,
-    total: total + totalIPI
-  };
-}
-
-// recalc triggers
-[valorFreteTot, valorDespesas, entrada, parcelas, somarFrete]
-  .forEach(el => el && el.addEventListener('input', () => { 
-    currentOC.pagamento.valorFrete = money(valorFreteTot.value);
-    currentOC.pagamento.valorDespesas = money(valorDespesas.value);
-    calcAllTotals();
-  }));
-
-  // files handling (kept simple)
   const fileInput = $('file-input'), fileListEl = $('file-list');
-  fileInput && fileInput.addEventListener('change', (e)=>{
-    const files = Array.from(e.target.files);
-    files.forEach(f=>{
+  const anexosSection = document.querySelector('[data-panel="anexos"]');
+
+  fileInput.addEventListener('change', e => {
+    Array.from(e.target.files).forEach(f => {
       const reader = new FileReader();
-      reader.onload = function(ev){
-        currentOC.anexos.push({name:f.name, size:f.size, type:f.type, data: ev.target.result});
+      reader.onload = ev => {
+        currentOC.anexos.push({name:f.name, size:f.size, type:f.type, data:ev.target.result});
         renderFileList();
-        saveToLocalStorageTemp();
+        saveTemp();
       };
       reader.readAsDataURL(f);
     });
     fileInput.value = '';
   });
-  function renderFileList(){ fileListEl.innerHTML=''; currentOC.anexos.forEach((a,i)=>{ const el=document.createElement('div'); el.className='file-item'; el.innerHTML=`<strong>${a.name}</strong> <span class="muted">(${Math.round(a.size/1024)} KB)</span> <button class="btn small ghost" data-i="${i}">Remover</button>`; fileListEl.appendChild(el); }); fileListEl.querySelectorAll('button').forEach(b=> b.addEventListener('click', e=>{ const i=Number(e.currentTarget.dataset.i); currentOC.anexos.splice(i,1); renderFileList(); })); }
 
-  // saving/loading OCs
-  const btnSave = $('btn-save'), btnDownload = $('btn-download'), btnEmail = $('btn-email'), btnPrint = $('btn-print'), btnNew = $('btn-new'), btnDuplicate = $('btn-duplicate'), btnGenerateInvoice = $('btn-generate-invoice'), btnClear = $('btn-clear');
-  btnSave.addEventListener('click', ()=>{
-    currentOC.codigo = codigo.value; currentOC.empresa = empresa.value; currentOC.deposito = deposito.value; currentOC.fornecedor = fornecedor.value;
-    currentOC.operacao = operacao.value; currentOC.situacao = situacao.value; currentOC.data = dataField.value || new Date().toISOString().slice(0,10);
-    if(currentOC.produtos.length===0){ alert('Adicione ao menos um produto antes de salvar a OC.'); switchTab('produtos'); return; }
-    ocStore.push(currentOC); localStorage.setItem('ocs-sim', JSON.stringify(ocStore)); alert('Ordem de Compra salva localmente!'); renderOCList(); currentOC=createEmptyOC(); generateAutoOCNumber(); renderForm();
-  });
-  btnDownload.addEventListener('click', ()=>{ const payload = JSON.stringify(currentOC,null,2); const blob = new Blob([payload],{type:'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download=(currentOC.codigoOC||'oc')+'.json'; a.click(); URL.revokeObjectURL(url);});
-  btnEmail.addEventListener('click', ()=>{ const subject = encodeURIComponent(`Ordem de Compra ${currentOC.codigoOC || ''}`); const body = encodeURIComponent(`Resumo:\nCódigo: ${currentOC.codigoOC}\nFornecedor: ${currentOC.fornecedor}\nTotal: ${totalGlobal.textContent}`); const to = encodeURIComponent(currentOC.pagamento && currentOC.pagamento.emailFornec || ''); window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;});
-  btnPrint.addEventListener('click', ()=> window.print());
-  btnNew.addEventListener('click', ()=>{ if(confirm('Criar nova ordem? O item não salvo será perdido.')){ currentOC = createEmptyOC(); generateAutoOCNumber(); renderForm(); switchTab('geral'); }});
-  btnDuplicate.addEventListener('click', ()=>{ const clone = JSON.parse(JSON.stringify(currentOC)); clone.id = Date.now(); clone.codigoOC = (clone.codigoOC || '') + '-dup'; ocStore.push(clone); localStorage.setItem('ocs-sim', JSON.stringify(ocStore)); alert('Ordem duplicada e salva.'); renderOCList(); });
-  btnClear.addEventListener('click', ()=>{ if(confirm('Limpar formulário atual?')){ currentOC = createEmptyOC(); generateAutoOCNumber(); renderForm(); }});
-  btnGenerateInvoice.addEventListener('click', ()=>{ if(currentOC.produtos.length===0){ alert('Adicione itens antes de gerar nota.'); return; } const nota = { id:'NE-'+Date.now(), ocRef: currentOC.codigoOC || 'OC-'+Date.now(), itens: currentOC.produtos.map(p=>({desc:p.descricao,qtd:p.quantidade,valor:p.valorUnitario})), total: currentOC.totais?currentOC.totais.total:0, data:new Date().toISOString().slice(0,10), aprovado: currentOC.situacao==='Aprovada' }; currentOC.notas = currentOC.notas || []; currentOC.notas.push(nota); alert('Nota de Entrada gerada (simulada): ' + nota.id); $('nf-vinc').value = (currentOC.notas || []).map(n=>n.id).join(', '); renderOCList(); });
-
-  // render saved OCs list
-  const ocListEl = $('oc-list');
-  function renderOCList(){
-    ocListEl.innerHTML = '';
-    if(ocStore.length===0){ ocListEl.textContent = 'Nenhuma ordem salva.'; return; }
-    ocStore.slice().reverse().forEach((o, idx)=>{
-      const el=document.createElement('div'); el.style.display='flex'; el.style.justifyContent='space-between'; el.style.alignItems='center'; el.style.padding='8px 0'; el.style.borderBottom='1px dashed #eef6fb';
-      el.innerHTML = `<div><strong>${o.codigoOC || 'OC-' + o.id}</strong> — <span class="muted">${o.fornecedor || '-'}</span><div class="muted" style="font-size:13px">${o.data} · Total: R$ ${fmt(o.totais ? o.totais.total + (o.totais?o.totais.ipi:0) : 0)}</div></div>
-        <div style="display:flex; gap:8px">
-          <button class="btn small ghost" data-idx="${idx}" data-act="view">Ver</button>
-          <button class="btn small ghost" data-idx="${idx}" data-act="load">Carregar</button>
-          <button class="btn small ghost" data-idx="${idx}" data-act="download">Baixar</button>
-          <button class="btn small danger" data-idx="${idx}" data-act="delete">Excluir</button>
-        </div>`;
-      ocListEl.appendChild(el);
+  function renderFileList(){
+    fileListEl.innerHTML = '';
+    currentOC.anexos.forEach((a,i) => {
+      const el = document.createElement('div'); el.className = 'file-item';
+      el.innerHTML = `<strong>${a.name}</strong> <span class="muted">(${Math.round(a.size/1024)} KB)</span> <button class="btn small ghost" data-i="${i}">Remover</button>`;
+      fileListEl.appendChild(el);
     });
-    ocListEl.querySelectorAll('button').forEach(b=> b.addEventListener('click', e=>{
-      const idx = Number(e.currentTarget.dataset.idx);
-      const act = e.currentTarget.dataset.act;
+    fileListEl.querySelectorAll('button').forEach(b => b.addEventListener('click', e => {
+      currentOC.anexos.splice(Number(e.currentTarget.dataset.i),1);
+      renderFileList();
+    }));
+    if(currentOC.anexos.length === 0) anexosSection.classList.add('sem-anexos');
+    else anexosSection.classList.remove('sem-anexos');
+  }
+
+  function renderForm(){
+    $('codigo').value    = currentOC.codigo;
+    $('empresa').value   = currentOC.empresa;
+    $('deposito').value  = currentOC.deposito;
+    $('fornecedor').value= currentOC.fornecedor;
+    $('operacao').value  = currentOC.operacao;
+    $('situacao').value  = currentOC.situacao;
+    $('data').value      = currentOC.data;
+    renderProducts(); calcAllTotals(); renderFileList(); renderNFTags();
+  }
+
+  function generateOCNumber(){
+    const next = (ocStore.length+1).toString().padStart(4,'0');
+    $('oc-num').value = `OC-${new Date().getFullYear()}-${next}`;
+  }
+
+  $('btn-save').addEventListener('click', () => {
+    const e1 = validateEmail($('email-fornec'), $('err-email-fornec'));
+    const e2 = validateEmail($('email-resp'), $('err-email-resp'));
+    if(!e1 || !e2){ alert('Corrija os e-mails antes de salvar.'); switchTab('pagamento'); return; }
+    if(currentOC.produtos.length === 0){ alert('Adicione ao menos um produto.'); switchTab('produtos'); return; }
+    currentOC.codigo    = $('codigo').value;
+    currentOC.empresa   = $('empresa').value;
+    currentOC.deposito  = $('deposito').value;
+    currentOC.fornecedor= $('fornecedor').value;
+    currentOC.operacao  = $('operacao').value;
+    currentOC.situacao  = $('situacao').value;
+    currentOC.data      = $('data').value || new Date().toISOString().slice(0,10);
+    currentOC.codigoOC  = $('oc-num').value;
+    ocStore.push(currentOC);
+    localStorage.setItem('ocs-sim', JSON.stringify(ocStore));
+    alert('Ordem de Compra salva!');
+    renderOCList();
+    currentOC = createEmptyOC();
+    generateOCNumber();
+    renderForm();
+    switchTab('geral');
+  });
+
+  $('btn-new').addEventListener('click', () => {
+    if(confirm('Criar nova ordem? Dados não salvos serão perdidos.')){ currentOC=createEmptyOC(); generateOCNumber(); renderForm(); switchTab('geral'); }
+  });
+  $('btn-clear').addEventListener('click', () => {
+    if(confirm('Limpar formulário?')){ currentOC=createEmptyOC(); generateOCNumber(); renderForm(); }
+  });
+  $('btn-duplicate').addEventListener('click', () => {
+    const clone = JSON.parse(JSON.stringify(currentOC));
+    clone.id = Date.now(); clone.codigoOC = (clone.codigoOC||'') + '-dup';
+    ocStore.push(clone); localStorage.setItem('ocs-sim', JSON.stringify(ocStore));
+    alert('Ordem duplicada e salva.'); renderOCList();
+  });
+
+  $('btn-generate-invoice').addEventListener('click', () => {
+    if(currentOC.produtos.length === 0){ alert('Adicione itens antes de gerar nota.'); return; }
+    const nota = {
+      id: 'NE-' + Date.now(),
+      ocRef: currentOC.codigoOC || ('OC-' + currentOC.id),
+      data: new Date().toISOString().slice(0,10),
+      itens: currentOC.produtos.map(p => ({desc:p.descricao, qtd:p.quantidade, valor:p.valorUnitario})),
+      total: currentOC.totais ? currentOC.totais.total : 0
+    };
+    currentOC.notas = currentOC.notas || [];
+    currentOC.notas.push(nota);
+    alert('Nota de Entrada gerada: ' + nota.id);
+    renderNFTags();
+    switchTab('pagamento');
+  });
+
+  $('btn-download').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(currentOC,null,2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download=(currentOC.codigoOC||'oc')+'.json'; a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  $('btn-email').addEventListener('click', () => {
+    const to = encodeURIComponent($('email-fornec').value||'');
+    const sub = encodeURIComponent(`Ordem de Compra ${$('oc-num').value}`);
+    const body = encodeURIComponent(`Código: ${$('oc-num').value}\nFornecedor: ${$('fornecedor').value}\nTotal: ${$('totalGlobal').textContent}`);
+    window.location.href = `mailto:${to}?subject=${sub}&body=${body}`;
+  });
+
+  $('btn-print').addEventListener('click', () => {
+    if(currentOC.anexos.length === 0) anexosSection.classList.add('sem-anexos');
+    window.print();
+  });
+
+  function renderOCList(){
+    const el = $('oc-list');
+    el.innerHTML = '';
+    if(ocStore.length === 0){ el.textContent = 'Nenhuma ordem salva.'; return; }
+    ocStore.slice().reverse().forEach((o, idx) => {
       const realIdx = ocStore.length - 1 - idx;
-      if(act==='load'){ currentOC = JSON.parse(JSON.stringify(ocStore[realIdx])); renderForm(); switchTab('geral'); window.scrollTo({top:0, behavior:'smooth'}); }
-      if(act==='download'){ const payload = JSON.stringify(ocStore[realIdx], null,2); const blob = new Blob([payload],{type:'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download=(ocStore[realIdx].codigoOC||'oc')+'.json'; a.click(); URL.revokeObjectURL(url); }
-      if(act==='delete'){ if(confirm('Excluir esta OC permanentemente?')){ ocStore.splice(realIdx,1); localStorage.setItem('ocs-sim', JSON.stringify(ocStore)); renderOCList(); } }
-      if(act==='view'){ const o = ocStore[realIdx]; const w = window.open('', '_blank'); const html = renderPrintableHTML(o); w.document.write(html); w.document.close(); }
+      const div = document.createElement('div');
+      div.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed #eef6fb;gap:8px;flex-wrap:wrap;';
+      div.innerHTML = `
+        <div>
+          <strong>${o.codigoOC||'OC-'+o.id}</strong> — <span class="muted">${o.fornecedor||'-'}</span>
+          <div class="muted" style="font-size:13px">${o.data} · ${o.situacao} · Total: R$ ${fmt(o.totais?o.totais.total:0)}</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn small ghost" data-act="load" data-i="${realIdx}">Carregar</button>
+          <button class="btn small ghost" data-act="download" data-i="${realIdx}">Baixar</button>
+          <button class="btn small danger" data-act="delete" data-i="${realIdx}">Excluir</button>
+        </div>`;
+      el.appendChild(div);
+    });
+    el.querySelectorAll('button').forEach(b => b.addEventListener('click', e => {
+      const i = Number(b.dataset.i), act = b.dataset.act;
+      if(act==='load'){ currentOC=JSON.parse(JSON.stringify(ocStore[i])); renderForm(); switchTab('geral'); window.scrollTo({top:0,behavior:'smooth'}); }
+      if(act==='download'){ const blob=new Blob([JSON.stringify(ocStore[i],null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=(ocStore[i].codigoOC||'oc')+'.json'; a.click(); URL.revokeObjectURL(url); }
+      if(act==='delete'){ if(confirm('Excluir esta OC?')){ ocStore.splice(i,1); localStorage.setItem('ocs-sim',JSON.stringify(ocStore)); renderOCList(); } }
     }));
   }
 
-  function renderPrintableHTML(o){
-    return `<!doctype html><html><head><meta charset="utf-8"><title>OC ${o.codigoOC||o.id}</title>
-    <style>body{font-family:Arial,sans-serif;padding:18px} h1{color:#0b4a6f} table{width:100%;border-collapse:collapse} th,td{border:1px solid #ddd;padding:8px}</style></head><body>
-    <h1>Ordem de Compra ${o.codigoOC||o.id}</h1>
-    <p><strong>Fornecedor:</strong> ${o.fornecedor} · <strong>Data:</strong> ${o.data}</p>
-    <h3>Itens</h3>
-    <table><thead><tr><th>Descrição</th><th>Qtd</th><th>Valor Unit.</th><th>Total</th></tr></thead><tbody>
-    ${o.produtos.map(p=>`<tr><td>${p.descricao}</td><td>${p.quantidade}</td><td>R$ ${fmt(p.valorUnitario)}</td><td>R$ ${fmt((p.valorUnitario*p.quantidade))}</td></tr>`).join('')}
-    </tbody></table>
-    <h3>Totais</h3>
-    <p>Produtos: R$ ${fmt(o.totais?o.totais.produtos:0)} · Frete: R$ ${fmt(o.totais?o.totais.frete:0)} · Despesas: R$ ${fmt(o.totais?o.totais.despesas:0)} · IPI: R$ ${fmt(o.totais?o.totais.ipi:0)}</p>
-    </body></html>`;
-  }
+  function saveTemp(){ try{ sessionStorage.setItem('oc-draft', JSON.stringify(currentOC)); }catch(e){} }
+  (function loadTemp(){
+    try{
+      const t = sessionStorage.getItem('oc-draft');
+      if(t && confirm('Existe um rascunho salvo. Recuperar?')){ currentOC=JSON.parse(t); }
+    }catch(e){}
+  })();
+  setInterval(saveTemp, 10000);
 
-  // autosave / temp
-  function saveToLocalStorageTemp(){ sessionStorage.setItem('oc-current-temp', JSON.stringify(currentOC)); }
-  (function loadTemp(){ const t = sessionStorage.getItem('oc-current-temp'); if(t && confirm('Existe um rascunho salvo. Recuperar?')){ currentOC = JSON.parse(t); renderForm(); } })();
-  setInterval(saveToLocalStorageTemp, 10000);
-
-  // render catalog initially
+  generateOCNumber();
+  renderForm();
   renderCatalog();
-
-  // start
-  init();
-
+  renderOCList();
 </script>
-
 </body>
 </html>
